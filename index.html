@@ -3215,7 +3215,7 @@ body.p2z6 .cmods[data-n="1"] .cmod, body.p2z6 .cmods[data-n="2"] .cmod{display:f
            porque estaba abriendo una copia vieja sin saberlo. Con esto, la
            primera pregunta de todo diagnóstico es "¿qué versión dice tu barra?".
            SUBIR LA FECHA EN CADA PUBLICACIÓN (misma disciplina que BRAND_VERSION). -->
-      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v18-NOV-2026c</span>
+      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v21-NOV-2026a</span>
     </div>
     <div class="cquick" id="c-quick"></div>
     <div class="csaved" id="c-saved" style="display:none">
@@ -5227,7 +5227,7 @@ const PRODUCTS = [
   // THERAPIES
   {id:"hyperbaric",cat:"Therapies",label:"Hyperbaric Therapy",price:0,days:0,cells:"included"},
   {id:"nad",cat:"Therapies",label:"NAD+",price:250,days:0,cells:"IV therapy"},
-  {id:"exohealing",cat:"Therapies",label:"Exosomes Healing Power",price:500,days:0,cells:"26 billion nebulized daily + 104 billion IV"},   // 29-sep-2026: $300 → $500
+  {id:"exohealing",cat:"Therapies",label:"Exosomes Healing Power",price:500,days:0,cells:"26 billion IV + 26 billion nebulized each day"},   // 21-nov-2026: repartido en los 3 días del IV · 29-sep-2026: $300 → $500
   {id:"ozone",cat:"Therapies",label:"Rectum Ozone Therapy",price:60,days:0,cells:"therapy"},
   {id:"eboo",cat:"Therapies",label:"EBOO",price:0,days:0,cells:"blood therapy"},
   {id:"painpump",cat:"Therapies",label:"Pain Pump",price:220,days:0,cells:"device"},
@@ -6032,14 +6032,16 @@ function hasHealingPower(){
 /* 18-nov-2026: lo que el Healing Power le da a ESTE paciente, con su cantidad, para la tarjeta del plan. Es la misma regla del
    día a día (buildSchedule: sysNeb / sysIV2; hoja «individual», "Condiciones para intravenoso"): neuro, trauma cerebral y
    respiratorio = 26 mil millones nebulizados cada día + IV de 104; autoinmune, reumatoide y diabetes = 2 IV de 104, sin
-   nebulizados. Hígado (Alejo, 18-nov-2026: "darle los exosomas"; antes sin exosomas, 31-jul) = el paquete de los neurológicos. */
+   nebulizados. Hígado (Alejo, 18-nov-2026: "darle los exosomas"; antes sin exosomas, 31-jul) = el paquete de los neurológicos.
+   21-nov-2026 (Alejo): repartido parejo en los 3 días del IV = 26 mil millones IV + 26 nebulizados cada día (el día 3 el IV
+   ya trae sus 26 IV: solo se suman los nebulizados). Sin IV de 104. */
 function healingPowerDosis(){
   let s = {};
   try{ s = comboSignals(typeof currentCombo !== "undefined" ? currentCombo : null) || {}; }catch(e){ s = {}; }
   if(s.intrathecal) return "";
-  if(s.neuro || s.respiratory) return T5("26 billion nebulized daily + 104 billion IV", "26 mil millones nebulizados cada día + 104 mil millones IV");
+  if(s.neuro || s.respiratory) return T5("26 billion IV + 26 billion nebulized each day", "26 mil millones IV + 26 mil millones nebulizados cada día");
   if(s.autoimmune || s.rheumatoid || s.diabetes) return T5("2 IVs of 104 billion exosomes", "2 sueros IV de 104 mil millones de exosomas");
-  return T5("26 billion nebulized daily + 104 billion IV", "26 mil millones nebulizados cada día + 104 mil millones IV");
+  return T5("26 billion IV + 26 billion nebulized each day", "26 mil millones IV + 26 mil millones nebulizados cada día");
 }
 /* ¿El carrito trae este producto? Mismo patrón de lectura que hasHealingPower. */
 function cartHasId(id){
@@ -6843,6 +6845,9 @@ function buildSchedule(c){
     const NEB13  = "26 billion exosomes nebulized";    // 18-nov-2026: protocolos por condición (Healing Power), vial de 13
     const NEB_INTRA = "39 billion exosomes nebulized"; // 18-nov-2026: IV + intratecal (los del intratecal, cada día)
     const EXO104 = "104 billion exosomes IV";
+    /* 21-nov-2026 (Alejo): "distribuir uniformemente en los 3 días": días 1 y 2 = 26B IV + 26B nebulizados; día 3 = solo
+       los nebulizados, porque el IV ya trae sus 26B IV ese día (el Basic no los trae: ahí también van los 26B IV). */
+    const EXO26IV = "26 billion exosomes IV";
     /* Misma frase que ya usaba el intratecal, para que el paciente lea lo
        mismo venga por donde venga (9-sep-2026). */
     const MARK_IV = "Cancer markers test — results within 12 hours (<b>no fasting required</b>). If any lab marker prevents treatment, unused services are reimbursed.";
@@ -6872,7 +6877,7 @@ function buildSchedule(c){
       d1.push("Premedication");
       /* 28-oct-2026 (Alejo): UN solo suero — con rostro o cabello, la vitamina C (la prioridad) en vez del Blood Detox. */
       if(conPaquete) d1.push(conVitaminaC(s) ? prepBaseLines(true, false)[0] : DETOX_IV);
-      if(sysNeb) d1.push(NEB13); else if(nebIntra) d1.push(NEB_INTRA);
+      if(sysNeb){ d1.push(EXO26IV); d1.push(NEB13); } else if(nebIntra) d1.push(NEB_INTRA);
       else if(sysIV2) d1.push(EXO104);
       if(typeof cartHasId==="function" && cartHasId("xray")) d1.push("X-ray in Medellín");
       rows.push({ kind:"day", n:d++, dateph:"Arrival day",
@@ -6884,13 +6889,13 @@ function buildSchedule(c){
           if(n>0) L.push("IV with "+n+" million Mesenchymal Stem Cells");
           else L.push("IV infusion of Mesenchymal Stem Cells — 2 million cells per kg");
           L.push("Premedication");
-          if(sysNeb) L.push(NEB13); else if(nebIntra) L.push(NEB_INTRA);
+          if(sysNeb){ L.push(EXO26IV); L.push(NEB13); } else if(nebIntra) L.push(NEB_INTRA);
           return L; })() }
       ]});
 
       const d3 = ["Premedication"];
       if(conPaquete) d3.push("26 billion exosomes IV");   // 18-nov-2026: vial de 13
-      if(sysNeb){ d3.push(EXO104); d3.push(NEB13); }
+      if(sysNeb){ if(!conPaquete) d3.push(EXO26IV); d3.push(NEB13); }
       else if(sysIV2) d3.push(EXO104);
       if(nebIntra) d3.push(NEB_INTRA);
       if(typeof cartHasId==="function" && cartHasId("exoivhf")) d3.push("104 billion exosomes IV");   // 18-nov-2026: combo 156 = 104 IV + 26 + 26   // 10-nov-2026: 52 (combo de 104) · 5-nov-2026: la parte IV del combo de exosomas
@@ -8034,7 +8039,7 @@ const LZMAP = {
   "2 million cells per kg + 20 billion exosomes (nebulized + IV).":"2 millones de células por kg + 20 mil millones de exosomas (nebulizados + IV).",
   "20 billion exosomes nebulized":"20 mil millones de exosomas nebulizados", "26 billion exosomes nebulized":"26 mil millones de exosomas nebulizados", "39 billion exosomes nebulized":"39 mil millones de exosomas nebulizados",
   "13 billion exosomes IV":"13 mil millones de exosomas IV",
-  "26 billion nebulized daily + 104 billion IV":"26 mil millones nebulizados cada día + 104 mil millones IV",
+  "26 billion IV + 26 billion nebulized each day":"26 mil millones IV + 26 mil millones nebulizados cada día",
   "Second visit: the protocol is designed as two visits — this one, and an identical one 6 to 8 weeks later. The second visit is not included in this quotation.":"Segunda visita: el protocolo está diseñado en dos visitas — esta y una idéntica 6 a 8 semanas después. La segunda visita no está incluida en esta cotización.",
   "Second visit: diabetes needs a boost 3 to 6 months after this visit — same dose, same duration. It is not included in this quotation.":"Segunda visita: la diabetes necesita un refuerzo de 3 a 6 meses después de esta visita — la misma dosis y la misma duración. No está incluido en esta cotización.",
   "Aesthetic + sexual health, one trip.":"Estética + salud sexual, un solo viaje.",
