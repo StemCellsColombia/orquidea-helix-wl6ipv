@@ -1339,6 +1339,9 @@ body{padding-top:0 !important;}
 .p6 .cta6-eye{font:800 10px 'Pop',sans-serif; letter-spacing:2px; text-transform:uppercase; color:#7FE3F5;}
 .p6 .cta6-plan{font:800 30px 'Pop',sans-serif; letter-spacing:-.5px; line-height:1.15; margin-top:4px; color:#fff;}
 .p6 .cta6-dot{margin:0 10px; color:#1CC4E8;}
+.p6 .cta6-save{display:flex; align-items:center; gap:10px; margin-top:3px; font:700 13px 'Pop',sans-serif;}   /* 25-nov-2026 */
+.p6 .cta6-save s{color:#A9C3E3; font-weight:500; text-decoration-thickness:1.5px; text-decoration-color:rgba(255,140,120,.9);}
+.p6 .cta6-save span{color:#7FE3F5;}
 .p6 .cta6-trat{font:600 12.5px 'Pop',sans-serif; color:#C9DAF0; margin-top:4px;}
 .p6 .cta6-hold{display:inline-flex; align-items:center; gap:7px; margin-top:12px; padding:6px 12px; border-radius:20px;
   background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18); font:600 11.5px 'Pop',sans-serif; color:#E6EEF8;}
@@ -3215,7 +3218,7 @@ body.p2z6 .cmods[data-n="1"] .cmod, body.p2z6 .cmods[data-n="2"] .cmod{display:f
            porque estaba abriendo una copia vieja sin saberlo. Con esto, la
            primera pregunta de todo diagnóstico es "¿qué versión dice tu barra?".
            SUBIR LA FECHA EN CADA PUBLICACIÓN (misma disciplina que BRAND_VERSION). -->
-      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v21-NOV-2026a</span>
+      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v25-NOV-2026a</span>
     </div>
     <div class="cquick" id="c-quick"></div>
     <div class="csaved" id="c-saved" style="display:none">
@@ -3829,6 +3832,7 @@ body.p2z6 .cmods[data-n="1"] .cmod, body.p2z6 .cmods[data-n="2"] .cmod{display:f
       <div class="cta6-l">
         <div class="cta6-eye">Your plan</div>
         <div class="cta6-plan"><span id="cta-plan">Essential</span><span class="cta6-dot">·</span><span id="cta-price">$0</span></div>
+        <div class="cta6-save" id="cta-save" style="display:none"><s id="cta-was"></s><span id="cta-sv"></span></div>
         <div class="cta6-trat" id="cta-trat"></div>
         <div class="cta6-hold"><span class="cta6-ic">⏳</span><span>Your dates are held until</span> <b id="cta-hold"></b></div>
       </div>
@@ -9670,9 +9674,21 @@ function ahorroPlanes(){
   let its = [];
   try{ its = conCarrito ? _itemsCarrito() : itemsDePreset(c); }catch(e){ its = []; }
   its = (its || []).filter(Boolean);
-  if(its.length < 2) return out;
-  if(cirugiaDe(its)) return out;
-  const disc = conCarrito ? Math.max(0, comboDiscount || 0) : 0;
+  /* 25-nov-2026 (Alejo: "si hacemos descuento necesitamos que se VEA… así sea un dólar"): el descuento del panel también
+     en un preset (descPreset) y con UN solo tratamiento o un paquete: lista = lo que paga + el descuento. */
+  const disc = conCarrito ? Math.max(0, comboDiscount || 0) : ((typeof descPreset === "function") ? descPreset() : 0);
+  if(its.length < 2 || cirugiaDe(its)){
+    if(!(disc >= 1)) return out;
+    ["ess","enh","adv"].forEach(k=>{
+      let calc = null;
+      try{ calc = conCarrito ? tierPrice(k) : ((c && c.tiers && c.tiers[k]) ? planPrice(c, k) : null); }catch(e){ calc = null; }
+      if(calc == null) return;
+      const paga = (conCarrito && bc.prices && bc.prices[k] != null) ? bc.prices[k] : calc;
+      const lista = calc + disc;
+      out[k] = { lista, paga, ahorro: Math.round(lista - paga) };
+    });
+    return out;
+  }
   const P = plan5Prices(its, disc);
   const hayTrat = its.some(p=>{ const k=p.cat||""; return !p.svc && !PLAN5_EXTRA.has(k) && k!=="Exosomes" && p.id!=="aacustom"; });
   ["ess","enh","adv"].forEach(k=>{
@@ -13769,6 +13785,18 @@ function renderCTA(){
   const precio = (typeof money==="function") ? money(v||0) : ((typeof fmt==="function") ? fmt(v||0) : '$' + v);
   plan.textContent = nom;
   const pe = document.getElementById('cta-price'); if(pe) pe.textContent = precio;
+  /* 25-nov-2026 (Alejo): el descuento también se VE aquí, con el mismo cálculo de la tarjeta (ahorroPlanes). */
+  const cs = document.getElementById('cta-save');
+  if(cs){
+    let a = null; try{ a = ahorroPlanes()[k]; }catch(e){ a = null; }
+    const ah = a ? Math.round(a.lista - (v || 0)) : 0;
+    if(a && ah >= 1 && v > 0){
+      const m = x => (typeof money==="function") ? money(x) : '$' + x;
+      document.getElementById('cta-was').textContent = m(a.lista);
+      document.getElementById('cta-sv').textContent = ((typeof LZ==="function") ? LZ("you save") : "you save") + " " + m(ah);
+      cs.style.display = "";
+    } else cs.style.display = "none";
+  }
   const trat = ((document.getElementById('sp-combo')||{}).innerText || '').trim();
   const te = document.getElementById('cta-trat'); if(te) te.textContent = trat;
   const chip = document.querySelector('.cv-spec .chip');
