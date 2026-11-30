@@ -3218,7 +3218,7 @@ body.p2z6 .cmods[data-n="1"] .cmod, body.p2z6 .cmods[data-n="2"] .cmod{display:f
            porque estaba abriendo una copia vieja sin saberlo. Con esto, la
            primera pregunta de todo diagnóstico es "¿qué versión dice tu barra?".
            SUBIR LA FECHA EN CADA PUBLICACIÓN (misma disciplina que BRAND_VERSION). -->
-      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v25-NOV-2026a</span>
+      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v30-NOV-2026a</span>
     </div>
     <div class="cquick" id="c-quick"></div>
     <div class="csaved" id="c-saved" style="display:none">
@@ -9087,6 +9087,9 @@ function localizeDur(d, nn){
   /* Noches extra vendidas como producto: se dicen aparte para que el paciente
      entienda qué es tratamiento y qué es estadía (Alejo, 17-sep-2026). */
   const ex = (typeof extraNights==="function") ? extraNights() : 0;
+  /* 30-nov-2026 (Alejo): SIN hotel ni traslados, solo los días ("3 days"), para evitar confusiones: "3 days · 3 nights"
+     hacía pensar que el hotel seguía incluido. Si compró noches de hotel aparte, esas sí se dicen. */
+  if(typeof withHotel!=="undefined" && !withHotel) nn = 0;
   /* Plan sin hotel (Basic, 5-oct-2026): solo los días — "1 day · 0 nights" se leía como error. */
   if(nn===0 && !ex) return LANG==="es" ? d+" día"+(d!==1?"s":"") : d+" day"+(d!==1?"s":"");
   if(nn===0)   // Basic + noches de hotel compradas aparte
