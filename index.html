@@ -3218,7 +3218,7 @@ body.p2z6 .cmods[data-n="1"] .cmod, body.p2z6 .cmods[data-n="2"] .cmod{display:f
            porque estaba abriendo una copia vieja sin saberlo. Con esto, la
            primera pregunta de todo diagnóstico es "¿qué versión dice tu barra?".
            SUBIR LA FECHA EN CADA PUBLICACIÓN (misma disciplina que BRAND_VERSION). -->
-      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v07-DIC-2026a</span>
+      <span class="cver no-print" style="font:600 10px 'Pop',sans-serif; letter-spacing:.08em; color:#E6F7FD; opacity:.95; margin-left:8px; white-space:nowrap;">v12-DIC-2026a</span>
     </div>
     <div class="cquick" id="c-quick"></div>
     <div class="csaved" id="c-saved" style="display:none">
@@ -3247,6 +3247,7 @@ body.p2z6 .cmods[data-n="1"] .cmod, body.p2z6 .cmods[data-n="2"] .cmod{display:f
           <div class="fld"><label>Fecha 2</label><input id="c-date2" type="date" oninput="cDate2(this.value)"></div>
         </div>
         <div class="empty" id="c-kghint" style="padding:6px 0 0"></div>
+        <div id="c-festivo" class="no-print" style="display:none;margin-top:8px;background:#FCEBEB;border:2px solid #A32D2D;color:#7A1F1F;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5"></div>
       </div>
     </div>
 
@@ -14227,8 +14228,45 @@ function syncFechas(){
     if(a && b) b.textContent = (a.textContent||"").trim();
   });
 }
-function cDate1(v){ const e=document.getElementById("cv-date1"); if(e) e.textContent=v; syncFechas(); }
-function cDate2(v){ const e=document.getElementById("cv-date2"); if(e) e.textContent=v; syncFechas(); }
+function cDate1(v){ const e=document.getElementById("cv-date1"); if(e) e.textContent=v; syncFechas(); avisoFestivos(); }
+function cDate2(v){ const e=document.getElementById("cv-date2"); if(e) e.textContent=v; syncFechas(); avisoFestivos(); }
+/* 12-dic-2026 (Alejo: "NO schedulear NADA para un festivo acá en Colombia"): si Fecha 1 o Fecha 2 hace caer un día del
+   tratamiento en festivo de Colombia, aviso rojo en el panel (no sale en la cotización). Festivos calculados como en el Hub:
+   fijos, Ley Emiliani (al lunes) y los de la Pascua. */
+const _festCO = {};
+function festivoCO(f){
+  const y = parseInt(String(f||"").slice(0,4),10); if(!y) return "";
+  if(!_festCO[y]){
+    const pad=n=>String(n).padStart(2,"0"), iso=dt=>dt.getUTCFullYear()+"-"+pad(dt.getUTCMonth()+1)+"-"+pad(dt.getUTCDate());
+    const D=(m,d)=>new Date(Date.UTC(y,m-1,d)), lun=dt=>new Date(dt.getTime()+((8-dt.getUTCDay())%7)*86400000);
+    const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,g0=Math.floor((b+8)/25),g=Math.floor((b-g0+1)/3);
+    const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+    const pas=D(Math.floor((h+l-7*m+114)/31),((h+l-7*m+114)%31)+1), dp=n=>new Date(pas.getTime()+n*86400000);
+    const r={};
+    [[D(1,1),"Año Nuevo"],[D(5,1),"Día del Trabajo"],[D(7,20),"Independencia"],[D(8,7),"Batalla de Boyacá"],[D(12,8),"Inmaculada Concepción"],[D(12,25),"Navidad"],
+     [lun(D(1,6)),"Reyes Magos"],[lun(D(3,19)),"San José"],[lun(D(6,29)),"San Pedro y San Pablo"],[lun(D(8,15)),"Asunción"],[lun(D(10,12)),"Día de la Raza"],
+     [lun(D(11,1)),"Todos los Santos"],[lun(D(11,11)),"Independencia de Cartagena"],[dp(-3),"Jueves Santo"],[dp(-2),"Viernes Santo"],[dp(43),"Ascensión"],
+     [dp(64),"Corpus Christi"],[dp(71),"Sagrado Corazón"]].forEach(([dt,nom])=>{ r[iso(dt)]=nom; });
+    _festCO[y]=r;
+  }
+  return _festCO[y][f] || "";
+}
+function avisoFestivos(){
+  const box=document.getElementById("c-festivo"); if(!box) return;
+  const tl=document.getElementById("timeline");
+  const n=Math.max(1, tl ? [...tl.querySelectorAll(".tlrow")].filter(r=>/^(Day|D[ií]a)\s*\d/i.test(((r.querySelector(".date")||{}).textContent||"").trim())).length : 1);
+  const malos=[];
+  [["c-date1","Fecha 1"],["c-date2","Fecha 2"]].forEach(([id,nom])=>{
+    const v=(document.getElementById(id)||{}).value||""; if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    for(let k=0;k<n;k++){
+      const dt=new Date(v+"T12:00:00Z"); dt.setUTCDate(dt.getUTCDate()+k);
+      const f=dt.toISOString().slice(0,10), fe=festivoCO(f);
+      if(fe) malos.push(nom+": el día "+(k+1)+" ("+dt.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})+") es festivo — "+fe);
+    }
+  });
+  box.style.display = malos.length ? "block" : "none";
+  box.innerHTML = malos.length ? "<b>🚫 Festivo en Colombia: ese día no se hace nada.</b> Elige otra fecha:<br>· "+malos.join("<br>· ") : "";
+}
 function cKg(v){ setPatientKg(v);
   const hint=document.getElementById("kgHint"), out=document.getElementById("c-kghint");
   if(out) out.textContent = hint ? hint.textContent : "";
@@ -15670,6 +15708,7 @@ function cDays(){
   const rows=[...tl.querySelectorAll(".tlrow")];
   const nd=document.getElementById("c-ndays");
   if(nd) nd.textContent = rows.filter(r=>/^Day/i.test((r.querySelector(".date")||{}).textContent||"")).length+" días";
+  try{ avisoFestivos(); }catch(e){}
   box.innerHTML = rows.map((r,i)=>{
     const fecha=(r.querySelector(".date")||{}).textContent||"";
     const tit=(r.querySelector(".tt")||{}).textContent||"";
